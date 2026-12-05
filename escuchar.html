@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --fondo:#fcfaf6;      /* crema de la tarjeta */
+  --borde:#9aa5bd;      /* borde del botón */
+  --texto:#4a5878;      /* texto del botón */
+  --icono:#3d5a8f;      /* icono play/pausa */
+  --activo:#3d5a8f;     /* fondo al pasar el ratón o sonar */
+}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+body{display:flex;align-items:center;justify-content:flex-end}
+button{
+  display:inline-flex;align-items:center;gap:6px;
+  height:21px;padding:0 12px;box-sizing:border-box;
+  background:var(--fondo);color:var(--texto);
+  border:1px solid var(--borde);border-radius:999px;
+  font:600 9px/1 'Jost',system-ui,sans-serif;
+  letter-spacing:.16em;text-transform:uppercase;cursor:pointer;
+  transition:background .15s,color .15s,border-color .15s;
+}
+button svg{width:8px;height:8px;fill:var(--icono);transition:fill .15s}
+button:hover,button.on{background:var(--activo);border-color:var(--activo);color:#fff}
+button:hover svg,button.on svg{fill:#fff}
+#yt{position:fixed;left:-300px;top:0;width:200px;height:200px;border:0}
+</style>
+</head>
+<body>
+<button id="b" type="button" aria-label="Escuchar">
+  <svg id="ico" viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg>
+  <span>Escuchar</span>
+</button>
+<div id="yt"></div>
+
+<script>
+var PLAY='<path d="M2 1l7 4-7 4z"/>';
+var PAUSE='<rect x="1.5" y="1" width="2.6" height="8"/><rect x="5.9" y="1" width="2.6" height="8"/>';
+var vid=new URLSearchParams(location.search).get('v');
+var yo=Math.random().toString(36).slice(2);
+var canal=('BroadcastChannel' in window)?new BroadcastChannel('wom-cancionero'):null;
+var player,sonando=false,quiere=false;
+var btn=document.getElementById('b'),ico=document.getElementById('ico');
+
+function ui(on){
+  sonando=on;
+  btn.classList.toggle('on',on);
+  ico.innerHTML=on?PAUSE:PLAY;
+}
+var tag=document.createElement('script');
+tag.src='https://www.youtube.com/iframe_api';
+document.head.appendChild(tag);
+
+function onYouTubeIframeAPIReady(){
+  player=new YT.Player('yt',{
+    width:200,height:200,videoId:vid,
+    playerVars:{playsinline:1,rel:0,controls:0,disablekb:1,modestbranding:1},
+    events:{
+      onReady:function(){ if(quiere) player.playVideo(); },
+      onStateChange:function(e){
+        if(e.data===1){ ui(true); if(canal) canal.postMessage(yo); }
+        else if(e.data===2||e.data===0){ ui(false); }
+      }
+    }
+  });
+}
+btn.addEventListener('click',function(){
+  if(!player||!player.playVideo){ quiere=true; return; }
+  if(sonando) player.pauseVideo(); else player.playVideo();
+});
+if(canal) canal.onmessage=function(e){
+  if(e.data!==yo && sonando && player) player.pauseVideo();
+};
+</script>
+</body>
+</html>
